@@ -1,54 +1,30 @@
 modded class PlayerBase extends ManBase
 {
+    protected sm_GarbageBase m_SmGarbagePlacementPreview;
+
     override void PlacingStartLocal(ItemBase item)
     {
-        super.PlacingStartLocal( item );
+        super.PlacingStartLocal(item);
 
-        if ( GetGame().IsMultiplayer() && GetGame().IsServer() )
+        if (GetGame().IsMultiplayer() && GetGame().IsServer())
             return;
-        
-        if ( item )
-        {
-            //! Capture the real texture HERE, not in the ItemBase constructor: at
-            //! construction the model may still report the texture baked into the
-            //! .p3d (for hiddenSelectionsTextures items that is not the config one),
-            //! and after a cancel the item would be repainted with it.
-            if ( !item.IsPlacing )
-                item.m_SourceTextureName = item.GetObjectTexture( 0 );
 
-            item.IsPlacing = true;
-            item.SetObjectTexture( 0, item.GetVoidTextureName() );
-        }
-            
+        sm_GarbageBase garbage = sm_GarbageBase.Cast(item);
+        if (m_SmGarbagePlacementPreview && m_SmGarbagePlacementPreview != garbage)
+            m_SmGarbagePlacementPreview.RestorePlacementTexture();
+
+        m_SmGarbagePlacementPreview = garbage;
+        if (garbage)
+            garbage.ApplyPlacementPreviewTexture();
     }
 
     override void PlacingCancelLocal()
     {
         super.PlacingCancelLocal();
 
-        if ( GetGame().IsMultiplayer() && GetGame().IsServer() )
-            return;
+        if (m_SmGarbagePlacementPreview)
+            m_SmGarbagePlacementPreview.RestorePlacementTexture();
 
-        ItemBase item = ItemBase.Cast( GetHumanInventory().GetEntityInHands() );
-        if ( item && item.IsPlacing )
-        {
-            item.IsPlacing = false;
-            if ( item.m_SourceTextureName != "" )
-                item.SetObjectTexture( 0, item.m_SourceTextureName );
-        }
-    }
-
-    override bool PhysicalPredictiveDropItem( EntityAI entity, bool heavy_item_only = true )
-    {
-        ItemBase item = ItemBase.Cast( entity );
-        
-        if ( item && item.IsPlacing && GetItemInHands() == item )
-        {
-            item.IsPlacing = false;
-            if ( item.m_SourceTextureName != "" )
-                item.SetObjectTexture( 0, item.m_SourceTextureName );
-        }
-
-        return super.PhysicalPredictiveDropItem( entity, heavy_item_only );
+        m_SmGarbagePlacementPreview = null;
     }
 }

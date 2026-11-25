@@ -6,6 +6,8 @@ class sm_GarbageBase: Container_Base
 	protected bool m_WasOpen;				//!< previous synced state, used to fire the sound once
 	protected bool m_SyncDone;				//!< first sync is the initial state, it must stay silent
 
+    protected string m_SmGarbagePlacementTexture;
+
     void sm_GarbageBase()
     {
         RegisterNetSyncVariableBool("m_IsOpened");
@@ -171,9 +173,40 @@ class sm_GarbageBase: Container_Base
         return true;
     }
 
+    void ApplyPlacementPreviewTexture()
+    {
+        if (m_SmGarbagePlacementTexture != "")
+            return;
+
+        // Read the applied color after the item has initialized its hidden selections.
+        m_SmGarbagePlacementTexture = GetObjectTexture(0);
+        if (m_SmGarbagePlacementTexture == "")
+            return;
+
+        SetObjectTexture(0, "#(argb,8,8,3)color(0.3,0.3,0.3,0.15,ca)");
+    }
+
+    void RestorePlacementTexture()
+    {
+        if (m_SmGarbagePlacementTexture == "")
+            return;
+
+        SetObjectTexture(0, m_SmGarbagePlacementTexture);
+        m_SmGarbagePlacementTexture = "";
+    }
+
+    override void EEItemLocationChanged(notnull InventoryLocation oldLoc, notnull InventoryLocation newLoc)
+    {
+        super.EEItemLocationChanged(oldLoc, newLoc);
+
+        if (oldLoc.GetType() == InventoryLocationType.HANDS && newLoc.GetType() != InventoryLocationType.HANDS)
+            RestorePlacementTexture();
+    }
+
 	override void OnPlacementComplete( Man player, vector position = "0 0 0", vector orientation = "0 0 0" )
 	{
 		super.OnPlacementComplete( player, position, orientation );
+		RestorePlacementTexture();
 		
 		SetLifetime(3888000);
 			
